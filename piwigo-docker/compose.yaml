@@ -1,0 +1,51 @@
+networks:
+  piwigo-network:
+    external: false
+
+services:
+  piwigo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        ALPINE_VERSION: ${ALPINE_VERSION:-3.22}
+        PHP_VERSION: ${PHP_VERSION:-82}
+        PIWIGO_VERSION: ${PIWIGO_VERSION:-14.5.0}
+    image: piwigo:latest
+    restart: unless-stopped
+    environment:
+      - TZ=${timezone}
+      - PIWIGO_UID=${PIWIGO_UID}
+      - PIWIGO_GID=${PIWIGO_GID}
+      - DB_HOST=piwigo-db
+      - DB_NAME=piwigodb
+      - DB_USER=piwigodb_user
+      - DB_PASSWORD=${db_user_password}
+      - DB_TABLE_PREFIX=${PIWIGO_TABLE_PREFIX:-piwigo_}
+      - DB_CHARSET=${PIWIGO_DB_CHARSET:-utf8}
+    networks:
+      - piwigo-network
+    ports:
+      - ${piwigo_port}:80
+    depends_on:
+      - piwigo-db
+    volumes:
+      - ${PIWIGO_FILES_PATH:-./piwigo-data/piwigo}:/var/www/html/piwigo/
+      - ${PIWIGO_SCRIPTS_PATH:-./piwigo-data/scripts}:/usr/local/bin/scripts/
+      - ${PIWIGO_GALLERIES_PATH:-./piwigo-data/piwigo/galleries}:/var/www/html/piwigo/galleries/
+      - ${PIWIGO_UPLOAD_PATH:-./piwigo-data/piwigo/upload}:/var/www/html/piwigo/upload/
+  piwigo-db:
+    image: docker.io/library/mariadb:lts
+    restart: unless-stopped
+    command: --max-allowed-packet=256M
+    environment:
+      - MARIADB_RANDOM_ROOT_PASSWORD=true
+      - MARIADB_USER=piwigodb_user
+      - MARIADB_DATABASE=piwigodb
+      # Defined in .env
+      - MARIADB_PASSWORD=${db_user_password}
+      - TZ=${timezone}
+    networks:
+      - piwigo-network
+    volumes:
+      - ./piwigo-data/mysql:/var/lib/mysql
