@@ -1,1 +1,9 @@
 bash/fq_restic_config.sh
+bssh/my_config.sh
+piwigo-docker/piwigo-data/
+piwigo-docker/piwigo-data/
+piwigo-docker/.env
+*.sql
+*.sql.gz
+*.sql.bz2
+*.sql.xz
